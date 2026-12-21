@@ -264,6 +264,11 @@ body.reg header #hdAcc{display:none}
 .od{min-width:46px;text-align:center;font-family:var(--afh);font-weight:700;font-size:calc(20px * var(--ui));color:var(--pri);line-height:1.2}
 .od small{display:block;font-size:calc(10px * var(--ui));color:var(--mut);font-family:var(--af);font-weight:400}
 .xbtn{margin-inline-start:auto;border:0;background:none;color:#c0392b;font-size:18px;cursor:pointer}
+.audbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:8px 10px;border:1px solid var(--gsoft);border-radius:14px;background:var(--card)}
+.audbar .btn{margin:0;width:auto}.audbar select{flex:1;min-width:120px;margin:0;padding:8px}
+.audn{font-size:calc(13px * var(--ui));color:var(--mut);display:flex;align-items:center;gap:6px}.audn input{width:auto;margin:0}
+.ay{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;border-radius:8px;transition:background .25s}
+.ay.playing{background:rgba(217,182,91,.32);box-shadow:0 0 0 3px rgba(217,182,91,.32)}
 </style>
 </head>
 <body>
@@ -280,6 +285,7 @@ body.reg header #hdAcc{display:none}
     <div class="mid"><input id="pgNo" type="number" min="1" max="604" inputmode="numeric"> <span id="pgTot"></span><div id="meta"></div></div>
     <button class="btn sm" id="nx">التالية</button>
   </div>
+  <div class="audbar"><button class="btn sm" id="audP">🔊 استماع</button><button class="btn sm ghost" id="audS" style="display:none">⏹</button><select id="audR"></select><label class="audn"><input type="checkbox" id="audN"> متابعة الصفحات</label></div>
   <button class="btn sm gold" id="bkOpen" style="margin:0 0 10px">📖 وضع الكتاب (تقليب الصفحات)</button>
   <div id="page" class="page" dir="rtl"></div>
   <div id="endcard"></div>
@@ -417,8 +423,16 @@ function rollover() {
   const t = today();
   if (st.todayDate !== t) {
     if (st.todayRead > st.done) st.done = Math.min(TOTAL, st.todayRead);
+    if ((st.freeMax || 0) > st.done) st.done = Math.min(TOTAL, st.freeMax);
+    st.freeMax = 0;
     st.todayDate = t; st.todayStart = st.done; st.todayRead = st.done; st.todayDone = false; st.todayDeferred = false; save();
   }
+}
+// قراءة حرّة (اقرأ ما تيسّر): بعد إتمام الورد تُحتسب الصفحات المتتالية ويبدأ ورد الغد من حيث وقفت
+function freeTrack(n) {
+  if (!st.plan || !st.todayDone || n > TOTAL) return;
+  const base = Math.max(st.freeMax || 0, st.todayRead, st.done);
+  if (n === base + 1) { st.freeMax = n; save(); }
 }
 const ppd = () => !st.plan ? 0 : (st.plan.ppd || Math.ceil(TOTAL / st.plan.days));
 const wirdEnd = () => Math.min(TOTAL, st.todayStart + ppd());
@@ -603,6 +617,7 @@ function go(v) {
   document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-' + v));
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   window.scrollTo(0, 0);
+  if (v !== 'read' && typeof audStop === 'function') audStop();
   if (v === 'wird') renderWird();
   if (v === 'read') renderPage(st.last);
   if (v === 'index') renderIndex();
@@ -672,7 +687,7 @@ function renderWird() {
   h += '<button class="btn gold" id="wRead">' + (st.todayDone ? tl('اقرأ ما تيسّر') : hasPartial() ? tl('أكمل من صفحة ') + AR(st.todayRead + 1) : tl('ابدأ القراءة')) + '</button>';
   if (!st.todayDone) h += tl('<button class="btn ghost" id="wDone">أتممت ورد اليوم ✓</button>');
   h += '</div>';
-  if (st.todayDone) h += tl('<div class="card center"><p>بارك الله فيك. ورد الغد إن شاء الله يبدأ من صفحة ') + AR(Math.min(TOTAL, st.done + 1)) + '.</p></div>';
+  if (st.todayDone) h += tl('<div class="card center"><p>بارك الله فيك. ورد الغد إن شاء الله يبدأ من صفحة ') + AR(Math.min(TOTAL, Math.max(st.done, st.freeMax || 0) + 1)) + '.</p></div>';
   const greet = st.profile ? tl('<div class="mut" style="margin:0 4px 8px;font-size:14px">أهلاً بك، <b>') + esc(st.profile.name) + '</b> 🌙</div>' : '';
   const tz = WEEK[new Date().getDay()];
   const dn = new Date().getDay();
@@ -691,7 +706,7 @@ function renderWird() {
   $('wZ').onclick = () => { duasTab = 'week'; go('duas'); };
   $('wZ1').onclick = () => showText('يوم ' + tz[0]);
   $('wZ2').onclick = () => showText('دعاء يوم ' + tz[0]);
-  $('wRead').onclick = () => openPage(st.todayDone ? Math.min(TOTAL, st.last) : Math.min(end, Math.max(start, st.todayRead + 1)));
+  $('wRead').onclick = () => openPage(st.todayDone ? Math.min(TOTAL, Math.max(st.done, st.freeMax || 0, st.todayRead) + 1) : Math.min(end, Math.max(start, st.todayRead + 1)));
   if ($('wDone')) $('wDone').onclick = () => { markDone(); renderWird(); };
   getPage(start).then(p => { const e = $('wS'); if (e) e.textContent = tl('تبدأ في ') + p[0][1]; }).catch(() => {});
 }
@@ -700,6 +715,7 @@ function renderWird() {
 let cur = 1;
 async function renderPage(n) {
   n = Math.min(TOTAL, Math.max(1, parseInt(n, 10) || 1));
+  if (!AUD.keep) audStop(); AUD.keep = false;
   cur = n; st.last = n; save();
   $('pgNo').value = n; $('pgTot').textContent = '/ ' + AR(TOTAL);
   const box = $('page'); box.className = 'page loading'; box.textContent = tl('جاري التحميل…');
@@ -722,12 +738,14 @@ async function renderPage(n) {
         p = null;
       }
       const par = ensureP();
+      const w = document.createElement('span'); w.className = 'ay'; w.dataset.sn = sn; w.dataset.an = num;
       const s = document.createElement('span'); s.textContent = t + ' ';
       const m = document.createElement('span'); m.className = 'num'; m.textContent = AR(num);
-      par.appendChild(s); par.appendChild(m); par.appendChild(document.createTextNode(' '));
+      w.appendChild(s); w.appendChild(m); par.appendChild(w); par.appendChild(document.createTextNode(' '));
     });
     $('meta').textContent = tl('الجزء ') + AR(ayahs[0][4]) + ' • ' + ayahs[0][1].replace('سُورَةُ ', tl('سورة '));
     if (st.plan && !st.todayDone && n > st.todayStart && n <= wirdEnd() && n > st.todayRead) { st.todayRead = n; save(); }
+    freeTrack(n);
     if (n < TOTAL) getPage(n + 1).catch(() => {});
     if (st.plan && !st.todayDone && st.done < TOTAL && n >= wirdEnd() && n > st.todayStart) {
       $('endcard').innerHTML = tl('<div class="card center"><p>وصلت إلى نهاية ورد اليوم. هل أتممته؟</p><button class="btn" id="ecb">نعم، أتممت الورد ✓</button></div>');
@@ -754,6 +772,92 @@ $('page').addEventListener('touchend', e => {
   if (dx < 0 && cur > 1) { renderPage(cur - 1); window.scrollTo(0, 0); }
 }, { passive: true });
 
+
+// ---------- الاستماع للتلاوة ----------
+const RECS = { alafasy: ['Alafasy_128kbps', 'مشاري العفاسي'], husary: ['Husary_128kbps', 'محمود خليل الحصري'], basit: ['Abdul_Basit_Murattal_192kbps', 'عبد الباسط (مرتّل)'], minshawi: ['Minshawy_Murattal_128kbps', 'المنشاوي (مرتّل)'], sudais: ['Abdurrahmaan_As-Sudais_192kbps', 'عبد الرحمن السديس'], shuraym: ['Saood_ash-Shuraym_128kbps', 'سعود الشريم'] };
+const AUD = { el: new Audio(), q: [], i: 0, on: false, paused: false, keep: false };
+AUD.el.preload = 'auto';
+const audUrl = (sn, an) => 'https://everyayah.com/data/' + (RECS[st.rec || 'alafasy'] || RECS.alafasy)[0] + '/' + String(sn).padStart(3, '0') + String(an).padStart(3, '0') + '.mp3';
+function audUi() {
+  const p = $('audP'); if (!p) return;
+  p.textContent = AUD.on && !AUD.paused ? tl('⏸ إيقاف مؤقت') : (AUD.on ? tl('▶ متابعة') : tl('🔊 استماع'));
+  $('audS').style.display = AUD.on ? '' : 'none';
+}
+function audMark(sn, an) {
+  document.querySelectorAll('#page .ay.playing').forEach(e => e.classList.remove('playing'));
+  if (sn === undefined) return;
+  const e = document.querySelector('#page .ay[data-sn="' + sn + '"][data-an="' + an + '"]');
+  if (e) { e.classList.add('playing'); try { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) {} }
+}
+function audStop() {
+  AUD.on = false; AUD.paused = false; AUD.q = [];
+  try { AUD.el.pause(); } catch (e) {}
+  audMark(); audUi();
+}
+function audBuild(fromSn, fromAn) {
+  const list = Array.from(document.querySelectorAll('#page .ay')), q = [];
+  let started = fromSn === undefined;
+  list.forEach(e => {
+    const sn = +e.dataset.sn, an = +e.dataset.an;
+    if (!started && sn === fromSn && an === fromAn) started = true;
+    if (!started) return;
+    if (an === 1 && sn !== 1 && sn !== 9) q.push({ sn: 1, an: 1, hl: false });
+    q.push({ sn, an, hl: true });
+  });
+  return q;
+}
+function audNext() {
+  AUD.i++;
+  if (AUD.i < AUD.q.length) return audPlayCur();
+  if ($('audN') && $('audN').checked && cur < TOTAL) {
+    const nx = cur + 1; AUD.keep = true;
+    renderPage(nx).then(() => { AUD.q = audBuild(); AUD.i = 0; if (AUD.q.length) { AUD.on = true; audPlayCur(); } else audStop(); });
+    return;
+  }
+  audStop();
+}
+function audPlayCur() {
+  const it = AUD.q[AUD.i]; if (!it) return audStop();
+  AUD.on = true; AUD.paused = false;
+  AUD.el.src = audUrl(it.sn, it.an);
+  if (it.hl) audMark(it.sn, it.an);
+  const nx = AUD.q[AUD.i + 1]; if (nx) { try { const pre = new Audio(); pre.preload = 'auto'; pre.src = audUrl(nx.sn, nx.an); } catch (e) {} }
+  AUD.el.play().catch(() => { toast(tl('تعذر تشغيل الصوت. تأكد من الاتصال بالإنترنت.')); audStop(); });
+  audUi();
+}
+AUD.el.onended = audNext;
+AUD.el.onerror = () => { if (AUD.on) { toast(tl('تعذر تحميل التلاوة. تأكد من الاتصال بالإنترنت.')); audStop(); } };
+function audStart(sn, an) { AUD.q = audBuild(sn, an); AUD.i = 0; if (!AUD.q.length) return; audPlayCur(); }
+(function () {
+  const sel = $('audR'); Object.keys(RECS).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = RECS[k][1]; sel.appendChild(o); });
+  sel.value = st.rec || 'alafasy';
+  sel.onchange = () => { st.rec = sel.value; save(); if (AUD.on) { const it = AUD.q[AUD.i]; if (it) { AUD.el.src = audUrl(it.sn, it.an); AUD.el.play().catch(() => {}); } } };
+  $('audN').checked = st.audNext !== false; $('audN').onchange = () => { st.audNext = $('audN').checked; save(); };
+  $('audP').onclick = () => {
+    if (AUD.on && !AUD.paused) { AUD.el.pause(); AUD.paused = true; audUi(); }
+    else if (AUD.on && AUD.paused) { AUD.el.play().catch(() => {}); AUD.paused = false; audUi(); }
+    else audStart();
+  };
+  $('audS').onclick = audStop;
+  const pg = $('page'); let tm = null, sx = 0, sy = 0;
+  const menu = ay => {
+    const m = $('modal'), sn = +ay.dataset.sn, an = +ay.dataset.an, txt = ay.firstChild.textContent.trim();
+    m.innerHTML = '<div class="card" style="max-width:420px;margin:auto"><h2>' + tl('الآية') + ' ' + AR(an) + '</h2><p class="txt" style="max-height:none;font-size:calc(var(--fs) * .8);text-align:center">' + esc(txt) + '</p>' +
+      '<button class="btn" id="ayL">' + tl('🔊 استماع من هذه الآية') + '</button><button class="btn ghost" id="ayC">' + tl('📋 نسخ الآية') + '</button><button class="btn ghost" id="ayX">' + tl('إغلاق') + '</button></div>';
+    m.classList.add('on');
+    $('ayX').onclick = () => m.classList.remove('on');
+    $('ayL').onclick = () => { m.classList.remove('on'); audStart(sn, an); };
+    $('ayC').onclick = () => { try { navigator.clipboard.writeText(txt + ' ﴿' + AR(an) + '﴾'); toast(tl('تم النسخ')); } catch (e) { toast(tl('تعذر النسخ')); } m.classList.remove('on'); };
+  };
+  pg.addEventListener('touchstart', e => {
+    const ay = e.target.closest && e.target.closest('.ay'); if (!ay) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+    clearTimeout(tm); tm = setTimeout(() => { tm = null; if (navigator.vibrate) try { navigator.vibrate(20); } catch (x) {} menu(ay); }, 500);
+  }, { passive: true });
+  pg.addEventListener('touchmove', e => { if (tm && (Math.abs(e.touches[0].clientX - sx) > 10 || Math.abs(e.touches[0].clientY - sy) > 10)) { clearTimeout(tm); tm = null; } }, { passive: true });
+  ['touchend', 'touchcancel'].forEach(t => pg.addEventListener(t, () => { clearTimeout(tm); tm = null; }, { passive: true }));
+  pg.addEventListener('contextmenu', e => { const ay = e.target.closest && e.target.closest('.ay'); if (ay) { e.preventDefault(); menu(ay); } });
+})();
 
 // ---------- وضع الكتاب ----------
 const BK = { on: false, bp: 1, spread: false, busy: false };
@@ -790,6 +894,7 @@ function bkTrack(n) {
   if (n < 1 || n > TOTAL) return;
   cur = n; st.last = n;
   if (st.plan && !st.todayDone && n > st.todayStart && n <= wirdEnd() && n > st.todayRead) st.todayRead = n;
+  freeTrack(n);
   save();
 }
 function bkHint() {
@@ -2124,7 +2229,7 @@ const LT = t => {
   if (t.startsWith('يوم ') && EN[t.slice(4)] !== undefined) return EN[t.slice(4)];
   return EN[t] !== undefined ? EN[t] : t;
 };
-Object.assign(EN, {'الصلاة': 'Prayer', 'دعاء الفرج': 'Dua al-Faraj', 'للدعاء بتعجيل الفرج': 'For the hastening of the relief', 'دعاء اليوم': 'Dua of the day', 'دعاء يوم السبت': 'Dua of Saturday', 'دعاء يوم الأحد': 'Dua of Sunday', 'دعاء يوم الاثنين': 'Dua of Monday', 'دعاء يوم الثلاثاء': 'Dua of Tuesday', 'دعاء يوم الأربعاء': 'Dua of Wednesday', 'دعاء يوم الخميس': 'Dua of Thursday', 'دعاء يوم الجمعة': 'Dua of Friday'});
+Object.assign(EN, {'🔊 استماع':'🔊 Listen','⏸ إيقاف مؤقت':'⏸ Pause','▶ متابعة':'▶ Resume','الآية':'Verse','🔊 استماع من هذه الآية':'🔊 Listen from this verse','📋 نسخ الآية':'📋 Copy verse','إغلاق':'Close','تم النسخ':'Copied','تعذر النسخ':'Could not copy','تعذر تشغيل الصوت. تأكد من الاتصال بالإنترنت.':'Could not play audio. Check your connection.','تعذر تحميل التلاوة. تأكد من الاتصال بالإنترنت.':'Could not load recitation. Check your connection.','الصلاة': 'Prayer', 'دعاء الفرج': 'Dua al-Faraj', 'للدعاء بتعجيل الفرج': 'For the hastening of the relief', 'دعاء اليوم': 'Dua of the day', 'دعاء يوم السبت': 'Dua of Saturday', 'دعاء يوم الأحد': 'Dua of Sunday', 'دعاء يوم الاثنين': 'Dua of Monday', 'دعاء يوم الثلاثاء': 'Dua of Tuesday', 'دعاء يوم الأربعاء': 'Dua of Wednesday', 'دعاء يوم الخميس': 'Dua of Thursday', 'دعاء يوم الجمعة': 'Dua of Friday'});
 Object.assign(EN, {'حجم خط التطبيق (كل الكتابات): ':'App text size (everything): ','حجم خط القرآن والأدعية: ':'Quran & dua text size: ','تسجيل الدخول':'Log in','البريد الإلكتروني أو رقم الهاتف':'Email or phone number','كلمة المرور':'Password','اكتب البريد أو الهاتف وكلمة المرور':'Enter email/phone and password','لا يوجد حساب بهذه البيانات على هذا الجهاز':'No account with these details on this device','كلمة المرور غير صحيحة':'Wrong password','ليس لدي حساب، إنشاء حساب جديد':'No account? Create one','إلغاء':'Cancel','أهلاً بعودتك':'Welcome back','وصلت في قراءة القرآن إلى صفحة ':'You reached page ','. هل تريد المتابعة من النقطة التي توقفت عندها أم البدء من الصفر؟':'. Continue where you stopped or start over?','متابعة من حيث توقفت':'Continue where I stopped','البدء من الصفر':'Start from zero','إنشاء حساب جديد':'Create account','كلمة المرور * (٦ أحرف على الأقل)':'Password * (min 6 chars)','كلمة مرور جديدة (اتركها فارغة لعدم التغيير)':'New password (leave empty to keep)','كلمة المرور (لإنشاء حساب للدخول لاحقاً، اختياري)':'Password (optional, to log in later)','كلمة المرور ٦ أحرف على الأقل':'Password must be at least 6 characters','اكتب كلمة المرور':'Enter a password','يوجد حساب بهذا الرقم، سجّل الدخول بدلاً من ذلك':'An account with this number exists, log in instead','إنشاء الحساب':'Create account','لدي حساب، تسجيل الدخول':'I have an account, log in','تسجيل الخروج':'Log out','تسجيل الخروج؟ تقدّمك محفوظ في حسابك وتعود إليه عند الدخول.':'Log out? Your progress is saved in your account.','الحسابات تُحفظ على هذا الجهاز. إن لم تنشئ حساباً هنا من قبل فاختر «إنشاء حساب جديد».':'Accounts are stored on this device. If you have not created one here, choose Create account.'}); Object.assign(EN, {'لم تتفعّل الإشعارات الحقيقية تلقائياً. فعّلها من الإعدادات حتى يصلك التذكير وأوقات الأذان.':'Real notifications were not enabled automatically. Turn them on in Settings to get reminders and adhan times.','فتح الإعدادات':'Open settings'}); Object.assign(EN, {'جاري التفعيل…':'Enabling…','جاري التفعيل، انتظر قليلاً…':'Enabling, please wait…','تم التفعيل ✓ سيصلك التذكير والأذان حتى والتطبيق مغلق.':'Enabled ✓ You will get reminders and adhan alerts even when the app is closed.','لم يكتمل التفعيل. تأكد أنك سمحت بالإشعارات ثم أعد المحاولة.':'Not completed. Make sure you allowed notifications and try again.'}); Object.assign(EN, {'أضف اسمك (اختياري) ليخاطبك التطبيق في التذكيرات: «هيّا يا اسمك أكمل قراءة القرآن».':'Add your name (optional) so the app addresses you in reminders.','إضافة اسمي':'Add my name'}); Object.assign(EN, {'الموقع غير مسموح. فعّل خدمات الموقع للتطبيق (أو لمتصفح Safari) من إعدادات الجوال ثم أعد المحاولة، أو اختر مدينتك من القائمة.':'Location is not allowed. Turn on Location Services for the app (or Safari) in phone Settings and try again, or choose your city.','لم أتمكن من التقاط الموقع الآن. تأكد أن خدمات الموقع وGPS مفعّلة وجرّب في مكان مفتوح، أو اختر مدينتك من القائمة.':'Could not get your location now. Make sure Location Services/GPS is on and try somewhere open, or choose your city.','الموقع غير مدعوم على هذا الجهاز.':'Location is not supported on this device.','السماح بالإشعارات':'Allow notifications','هل تسمح لتطبيق ختمة بإرسال الإشعارات إليك؟ نستخدمها لتنبيه الأذان وتذكير ورد القرآن اليومي.':'Allow Khatma to send you notifications? We use them for adhan alerts and your daily Quran reminder.','نعم، أسمح':'Yes, allow','ليس الآن':'Not now','السماح بالموقع':'Allow location','هل تسمح لتطبيق ختمة باستخدام موقعك لتحديد أوقات الصلاة واتجاه القبلة بدقة حسب مكانك؟':'Allow Khatma to use your location to set accurate prayer times and qibla for where you are?','لا، سأختار مدينتي':'No, I will choose my city','جاري تحديد الموقع…':'Locating…','تم تحديد موقعك وأوقات الصلاة.':'Location set. Prayer times updated.','تعذّر تحديد الموقع. يمكنك اختيار مدينتك من تبويب الصلاة.':'Could not get your location. You can choose your city in the Prayer tab.'}); Object.assign(EN, {'أعمال يوم ':'Today\'s deeds - ','زيارة اليوم':'Ziyarat of the day','دعاء اليوم':'Dua of the day','المستحبات:':'Recommended acts:','كل الأيام والزيارات':'All days & ziyarat','صيام يوم الاثنين مستحب':'Fasting on Monday is recommended','صيام يوم الخميس مستحب':'Fasting on Thursday is recommended','ليلة الجمعة: دعاء كميل وزيارة الإمام الحسين (ع)':'Thursday night: Dua Kumayl and ziyarat of Imam Husayn (a)','غسل الجمعة':'Friday ghusl','قراءة سورة الكهف':'Recite Surat al-Kahf','الإكثار من الصلاة على محمد وآل محمد':'Send abundant salawat on Muhammad and his family','دعاء الندبة':'Dua Nudba','زيارة الإمام المهدي (عج)':'Ziyarat of Imam al-Mahdi (aj)'}); Object.assign(EN, { 'دعاء القبور': 'Dua for the graves (Dua al-Qubur)', 'يُقرأ عند زيارة القبور والمقابر': 'Recited when visiting graves and cemeteries', 'زيارة الأموات': 'Ziyarat of the deceased', 'زيارة أهل القبور، تُقرأ عند زيارة المقابر': 'A ziyarat for the people of the graves, recited when visiting cemeteries' });
 Object.assign(EN, {
   'مفعّلة على هذا الجهاز ✓': 'Enabled on this device ✓',
