@@ -2051,7 +2051,7 @@ function renderTasbih() {
 }
 
 // ---------- مفاتيح الجنان والزيارات ----------
-let duasTab = 'mj';
+let duasTab = 'duas';
 // لإظهار نص داخل التطبيق: أضف هنا نصاً موثّقاً بنفس اسم العنوان، مثال: TEXTS['دعاء كميل'] = '...';
 const TEXTS = {
   "دعاء يوم السبت": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ الحَمْدُ لِلَّهِ الأَوَّلِ قَبْلَ الإِنشاءِ وَالإِحْياءِ، وَالآخِرِ بَعْدَ فَنَاءِ الأَشْياءِ، العَلِيمِ الَّذِي لا يَنْسَى مَنْ ذَكَرَهُ، وَلا يَنْقُصُ مَنْ شَكَرَهُ، وَلا يَخِيبُ مَنْ دَعاهُ، وَلا يَقْطَعُ رَجَاءَ مَنْ رَجَاهُ. اللَّهُمَّ إِنِّي أُشْهِدُكَ وَكَفَى بِكَ شَهِيداً، وَأُشْهِدُ جَمِيعَ مَلائِكَتِكَ وَسُكَّانَ سَمَاوَاتِكَ وَحَمَلَةَ عَرْشِكَ، وَمَنْ بَعَثْتَ مِنْ أَنْبِيَائِكَ وَرُسُلِكَ، وَأَنْشَأْتَ مِنْ أَصْنَافِ خَلْقِكَ، أَنِّي أَشْهَدُ أَنَّكَ أَنْتَ اللَّهُ لا إِلَهَ إِلاَّ أَنْتَ، وَحْدَكَ لا شَرِيكَ لَكَ وَلا عَدِيلَ، وَلا خُلْفَ لِقَوْلِكَ وَلا تَبْدِيلَ، وَأَنَّ مُحَمَّداً صَلَّى اللَّهُ عَلَيْهِ وَآلِهِ عَبْدُكَ وَرَسُولُكَ، أَدَّى ما حَمَّلْتَهُ إِلَى العِبَادِ، وَجَاهَدَ فِي اللَّهِ عَزَّ وَجَلَّ حَقَّ الجِهَادِ، وَأَنَّهُ بَشَّرَ بِمَا هُوَ حَقٌّ مِنَ الثَّوَابِ، وَأَنْذَرَ بِمَا هُوَ صِدْقٌ مِنَ العِقَابِ. اللَّهُمَّ ثَبِّتْنِي عَلَى دِينِكَ مَا أَحْيَيْتَنِي، وَلا تُزِغْ قَلْبِي بَعْدَ إِذْ هَدَيْتَنِي، وَهَبْ لِي مِنْ لَدُنْكَ رَحْمَةً إِنَّكَ أَنْتَ الوَهَّابُ، صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، وَاجْعَلْنِي مِنْ أَتْبَاعِهِ وَشِيعَتِهِ، وَاحْشُرْنِي فِي زُمْرَتِهِ، وَوَفِّقْنِي لِأَدَاءِ فَرْضِ الجُمُعَاتِ وَمَا أَوْجَبْتَ عَلَيَّ فِيهَا مِنَ الطَّاعَاتِ، وَقَسْمِ لِي فِيهَا مِنَ العَطَاءِ لِيَوْمِ الجَزَاءِ، إِنَّكَ أَنْتَ العَزِيزُ الحَكِيمُ.",
@@ -2251,12 +2251,51 @@ async function mjLoad() {
 }
 const mjNT = new WeakMap();
 const mjN = s => (s || '').normalize('NFKC').replace(/[\u064b-\u0652\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
-function mjShow(title, text) {
+function mjShow(title, text, back) {
   const m = $('modal');
-  m.innerHTML = '<div class="mbox"><h2></h2><div class="txt" id="mtx"></div><div class="row" style="justify-content:center;gap:8px"><button class="btn ghost" id="mcp">' + tl('نسخ') + '</button><button class="btn" id="mcl">' + tl('إغلاق') + '</button></div></div>';
+  m.innerHTML = '<div class="mbox"><h2></h2><div class="txt" id="mtx"></div><div class="row" style="justify-content:center;gap:8px"><button class="btn ghost" id="mcp">' + tl('نسخ') + '</button>' + (back ? '<button class="btn ghost" id="mbk">' + tl('رجوع') + '</button>' : '') + '<button class="btn" id="mcl">' + tl('إغلاق') + '</button></div></div>';
   m.querySelector('h2').textContent = title; $('mtx').textContent = text; m.classList.add('on');
   $('mcl').onclick = () => m.classList.remove('on');
+  if (back) $('mbk').onclick = back;
   $('mcp').onclick = () => { try { navigator.clipboard.writeText(title + '\n\n' + text); toast(tl('تم النسخ ✓')); } catch (e) { toast(tl('تعذر النسخ')); } };
+}
+function mjSheet(title, groups) {
+  const m = $('modal');
+  m.innerHTML = '<div class="mbox"><h2></h2><div id="msl"></div><div class="row" style="justify-content:center"><button class="btn" id="mcl">' + tl('إغلاق') + '</button></div></div>';
+  m.querySelector('h2').textContent = title; const box = $('msl');
+  groups.forEach(g => {
+    if (groups.length > 1) { const h = document.createElement('div'); h.className = 'mut'; h.style.cssText = 'margin:12px 4px 4px;font-weight:700'; h.textContent = g.h; box.appendChild(h); }
+    g.e.forEach(e => {
+      const r = document.createElement('div'); r.className = 'lnk'; r.innerHTML = '<div class="t"><b></b></div><div class="acts"></div>'; r.querySelector('b').textContent = e[0];
+      const bt = document.createElement('button'); bt.className = 'btn sm'; bt.textContent = tl('اقرأ'); r.querySelector('.acts').appendChild(bt);
+      const go2 = () => mjShow(e[0], e[1], () => mjSheet(title, groups)); bt.onclick = go2; r.querySelector('.t').onclick = go2; box.appendChild(r);
+    });
+  });
+  m.classList.add('on'); $('mcl').onclick = () => m.classList.remove('on'); m.scrollTop = 0;
+}
+// بطاقات الزيارات حسب أصحابها (فهارس مجموعات الباب الثالث)
+const MJ_P = {
+  baqi: [0, 1], ali: [2, 3, 4, 5], husayn: [6, 7, 8, 9], kadhim: [10, 11, 12, 13, 14], rida: [15], samarra: [16, 17], other: [18, 19, 20]
+};
+const MJ_CARDS = [
+  ['النبي والزهراء والأئمة بالبقيع (ع)', 'المدينة المنورة', 'baqi'],
+  ['الإمام علي (ع)', 'النجف الأشرف والكوفة', 'ali'],
+  ['الإمام الحسين والعباس (ع)', 'كربلاء المقدسة', 'husayn'],
+  ['الإمامان الكاظم والجواد (ع)', 'الكاظمية - بغداد', 'kadhim'],
+  ['الإمام الرضا (ع)', 'مشهد المقدسة', 'rida'],
+  ['أئمة سامراء والإمام المهدي والزيارات الجامعة (ع)', 'سامراء', 'samarra'],
+  ['زيارة الأنبياء وأبناء الأئمة والمؤمنين', '', 'other']
+];
+const MJ_IMAM = { 'النبي محمد (ص)': 'baqi', 'السيدة فاطمة الزهراء (ع)': 'baqi', 'الإمام علي (ع)': 'ali', 'الإمام الحسن المجتبى (ع)': 'baqi', 'الإمام الحسين (ع)': 'husayn', 'الإمام السجاد (ع)': 'baqi', 'الإمام الباقر (ع)': 'baqi', 'الإمام الصادق (ع)': 'baqi', 'الإمام الكاظم (ع)': 'kadhim', 'الإمام الرضا (ع)': 'rida', 'الإمام الجواد (ع)': 'kadhim', 'الإمام الهادي (ع)': 'samarra', 'الإمام الحسن العسكري (ع)': 'samarra', 'الإمام المهدي (عج)': 'samarra' };
+async function mjOpenKey(key, title) {
+  const D = await mjLoad(); if (!D) { toast(tl('تعذر تحميل الكتاب')); return; }
+  const fs = D.g[3].f; mjSheet(title, MJ_P[key].map(i => fs[i]).filter(Boolean).map(f => ({ h: f.n, e: f.e })));
+}
+function mjCard(parent, title, sub, fn) {
+  const d = document.createElement('div'); d.className = 'lnk'; d.innerHTML = '<div class="t"><b></b><small></small></div><div class="acts"></div>';
+  d.querySelector('b').textContent = title; d.querySelector('small').textContent = sub || '';
+  const bt = document.createElement('button'); bt.className = 'btn sm'; bt.textContent = tl('اقرأ'); bt.onclick = fn; d.querySelector('.acts').appendChild(bt);
+  d.querySelector('.t').onclick = fn; parent.appendChild(d);
 }
 async function mjRender(L) {
   L.innerHTML = '<p class="mut" style="text-align:center">' + tl('جاري تحميل الكتاب…') + '</p>';
@@ -2266,6 +2305,15 @@ async function mjRender(L) {
   L.innerHTML = '<input id="mjq" type="search" dir="rtl" placeholder="' + tl('ابحث بالعنوان أو بالنص… مثال: عاشوراء، رجب، الرضا') + '" value="' + mjQ.replace(/"/g, '') + '" style="width:100%;margin-bottom:10px"><div id="mjl"></div>';
   const draw = () => {
     const q = mjN(mjQ.trim()), box = $('mjl'); box.innerHTML = '';
+    if (!q) {
+      const h1 = document.createElement('h3'); h1.style.cssText = 'margin:8px 0 6px;color:var(--pri)'; h1.textContent = tl('الزيارات'); box.appendChild(h1);
+      MJ_CARDS.forEach(c => mjCard(box, c[0], c[1], () => mjOpenKey(c[2], c[0])));
+      [1, 2].forEach(gi => {
+        const b = D.g[gi]; const h = document.createElement('h3'); h.style.cssText = 'margin:18px 0 6px;color:var(--pri)'; h.textContent = b.n; box.appendChild(h);
+        b.f.forEach(f => mjCard(box, f.n, AR(f.e.length) + ' ' + tl('عنصر'), () => mjSheet(f.n, [{ h: f.n, e: f.e }])));
+      });
+      return;
+    }
     D.g.forEach(b => {
       const bd = document.createElement('div'); bd.innerHTML = '<h3 style="margin:14px 0 6px;color:var(--pri)"></h3>'; bd.firstChild.textContent = b.n; let any = false;
       b.f.forEach(f => {
@@ -2282,6 +2330,20 @@ async function mjRender(L) {
   };
   $('mjq').oninput = e => { mjQ = e.target.value; draw(); }; draw();
 }
+
+async function mjAppend(L) {
+  const D = await mjLoad(); if (!D || duasTab !== 'duas') return;
+  const H = t => { const h = document.createElement('h3'); h.style.cssText = 'margin:18px 0 6px;color:var(--pri)'; h.textContent = t; L.appendChild(h); };
+  [1, 2].forEach(gi => {
+    H('📖 ' + D.g[gi].n);
+    D.g[gi].f.forEach(f => {
+      const gh = document.createElement('div'); gh.className = 'mut'; gh.style.cssText = 'margin:12px 4px 4px;font-weight:700'; gh.textContent = f.n; L.appendChild(gh);
+      f.e.forEach(e => lnk2(L, e[0], f.n, e[1]));
+    });
+  });
+  H('📖 ' + D.g[3].n); MJ_CARDS.forEach(c => mjCard(L, c[0], c[1], () => mjOpenKey(c[2], c[0])));
+  const sb = L.parentNode.querySelector('input[type=search]'); if (sb && sb.value) sb.oninput();
+}
 function lnk2(parent, title, grp, text) {
   const d = document.createElement('div'); d.className = 'lnk';
   d.innerHTML = '<div class="t"><b></b><small></small></div><div class="acts"></div>';
@@ -2292,16 +2354,16 @@ function lnk2(parent, title, grp, text) {
 }
 function renderDuas() {
   const v = $('v-duas');
-  v.innerHTML = '<div class="scrollx" id="dtabs"></div><div id="dl2"></div><p class="note" id="dnote"></p>';
-  [['mj', tl('📖 مفاتيح الجنان')], ['duas', tl('الفهرس')], ['imams', tl('زيارات الأئمة')], ['week', tl('أيام الأسبوع')], ['gen', tl('الزيارات العامة')], ['hd', tl('الأحاديث والأقوال')]].forEach(x => {
+  v.innerHTML = '<div class="scrollx" id="dtabs"></div><div id="dl2"></div><p class="note" id="dnote" style="display:none"></p>';
+  [['duas', tl('مفاتيح الجنان')], ['imams', tl('زيارات الأئمة')], ['week', tl('أيام الأسبوع')], ['gen', tl('الزيارات العامة')], ['hd', tl('الأحاديث والأقوال')], ['mj', tl('📖 الكتاب كامل')]].forEach(x => {
     const b = document.createElement('button'); b.className = 'chip' + (duasTab === x[0] ? ' on' : ''); b.textContent = x[1];
     b.onclick = () => { duasTab = x[0]; renderDuas(); };
     $('dtabs').appendChild(b);
   });
   const L = $('dl2');
-  if (duasTab === 'mj') { mjRender(L); $('dnote').textContent = tl('نص كتاب مفاتيح الجنان للشيخ عباس القمي كما ورد في النسخة المرفقة. إن وجدت خطأً في كلمة فراجع النسخة المطبوعة.'); return; }
-  if (duasTab === 'duas') DUAS.forEach(d => lnk(L, d[0], d[1], d[0] + ' مفاتيح الجنان'));
-  if (duasTab === 'imams') IMAMS.forEach(m => lnk(L, 'زيارة ' + m[0], m[1] ? tl('المرقد: ') + tl(m[1]) : '', 'زيارة ' + m[0].replace(/\s*\(.*?\)/g, '') + ' مفاتيح الجنان'));
+  if (duasTab === 'mj') { mjRender(L); $('dnote').textContent = ''; void tl('نص كتاب مفاتيح الجنان للشيخ عباس القمي كما ورد في النسخة المرفقة. إن وجدت خطأً في كلمة فراجع النسخة المطبوعة.'); return; }
+  if (duasTab === 'duas') { DUAS.forEach(d => lnk(L, d[0], d[1], d[0] + ' مفاتيح الجنان')); mjAppend(L); }
+  if (duasTab === 'imams') IMAMS.forEach(m => mjCard(L, 'زيارة ' + m[0], m[1] ? tl('المرقد: ') + tl(m[1]) : '', () => mjOpenKey(MJ_IMAM[m[0]] || 'baqi', 'زيارة ' + m[0])));
   if (duasTab === 'week') { const td = new Date().getDay(); [6, 0, 1, 2, 3, 4, 5].forEach(i => { lnk(L, 'دعاء يوم ' + WEEK[i][0], tl('دعاء اليوم'), '', i === td); lnk(L, 'يوم ' + WEEK[i][0], WEEK[i][1], 'زيارة ' + WEEK[i][1].replace(/\s*\(.*?\)/g, '') + ' يوم ' + WEEK[i][0] + ' مفاتيح الجنان', i === td); }); }
   if (duasTab === 'hd') {
     Object.keys(UT.get()).filter(k => !TEXTS[k] && !/^(زيارة|دعاء|يوم|أعمال|سورة|مناجاة|تعقيبات)/.test(k)).forEach(k => lnk(L, k, tl('نص مستورد')));
@@ -2320,10 +2382,11 @@ function renderDuas() {
     sb.oninput = () => {
       const q = mjN(sb.value.trim()); let n = 0;
       L.querySelectorAll('.lnk').forEach(d => { const ok = !q || mjN(d.textContent).includes(q); d.style.display = ok ? '' : 'none'; if (ok) n++; });
+      L.querySelectorAll('h3,.mut').forEach(g => { let x = g.nextElementSibling, any = false; while (x && !/^H3$/.test(x.tagName) && !x.classList.contains('mut')) { if (x.style.display !== 'none') any = true; x = x.nextElementSibling; } g.style.display = (!q || any) ? '' : 'none'; });
       em.style.display = (q && !n) ? '' : 'none'; eb.onclick = () => { mjQ = sb.value.trim(); duasTab = 'mj'; renderDuas(); };
     };
   }
-  $('dnote').textContent = tl('هذا القسم فهرس لأدعية وزيارات مفاتيح الجنان وأوقاتها. لم أكتب النصوص من عندي حرصاً على سلامتها من الخطأ. اضغط «ألصق النص» وألصق النص من مصدر موثوق (مفاتيح الجنان المطبوع أو موقع تثق به)، فيُحفظ على جهازك ويظهر بعدها داخل التطبيق بزر «اقرأ». زر «بحث» يساعدك تلقى النص. دعاء السفر يبدأ بآيتين قرآنيتين تُجلبان من واجهة القرآن مباشرة.');
+  $('dnote').textContent = '';
 }
 
 
